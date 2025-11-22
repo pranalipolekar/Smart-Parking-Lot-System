@@ -1,0 +1,147 @@
+@startuml SmartParkingLotSystem
+
+' ==============================
+' Enumerations
+' ==============================
+enum VehicleType {
+    SMALL
+    MEDIUM
+    LARGE
+}
+
+enum SpotType {
+    SMALL
+    MEDIUM
+    LARGE
+}
+
+' ==============================
+' Models
+' ==============================
+class Vehicle {
+    - String registrationNumber
+    - VehicleType type
+}
+
+class ParkingSpot {
+    - String spotId
+    - SpotType type
+    - boolean isOccupied
+    - Vehicle currentVehicle
+    + parkVehicle(vehicle)
+    + unparkVehicle()
+}
+
+class ParkingFloor {
+    - int floorNumber
+    - List<ParkingSpot> spots
+    - DisplayPanel displayPanel
+    + addParkingSpot(spot)
+}
+
+class ParkingLot {
+    - String name
+    - List<ParkingFloor> floors
+    - EntryPanel entryPanel
+    - ExitPanel exitPanel
+    + addFloor(floor)
+    + setEntryPanel(panel)
+    + setExitPanel(panel)
+}
+
+class ParkingTicket {
+    - String ticketId
+    - Vehicle vehicle
+    - ParkingSpot spot
+    - LocalDateTime entryTime
+    - LocalDateTime exitTime
+    + setExitTime(exitTime)
+}
+
+' ==============================
+' Panels
+' ==============================
+class EntryPanel {
+    - String panelId
+    - AllocationStrategy strategy
+    - ParkingTicketGenerator ticketGenerator
+    + parkVehicle(floor, vehicle)
+}
+
+class ExitPanel {
+    - String panelId
+    - FeeCalculator feeCalculator
+    - PaymentProcessor paymentProcessor
+    + processExit(ticket)
+}
+
+class DisplayPanel {
+    - String panelId
+    + show()
+    + update(spots)
+}
+
+' ==============================
+' Payment & Fee
+' ==============================
+interface PaymentProcessor {
+    + processPayment(amount)
+}
+
+class CashPaymentProcessor implements PaymentProcessor {
+    + processPayment(amount)
+}
+
+interface FeeCalculator {
+    + calculateFee(ticket)
+}
+
+class HourlyFeeCalculator implements FeeCalculator {
+    - int smallRate
+    - int mediumRate
+    - int largeRate
+    + calculateFee(ticket)
+}
+
+' ==============================
+' Ticket Generator
+' ==============================
+class ParkingTicketGenerator {
+    + generateTicket(vehicle, spot)
+    + printTicket(ticket)
+}
+
+' ==============================
+' Strategy
+' ==============================
+interface AllocationStrategy {
+    + findSpot(floor, vehicleType)
+}
+
+class FirstFitAllocationStrategy implements AllocationStrategy {
+    + findSpot(floor, vehicleType)
+}
+
+' ==============================
+' Relationships
+' ==============================
+ParkingLot "1" o-- "*" ParkingFloor
+ParkingFloor "1" o-- "*" ParkingSpot
+ParkingFloor "1" o-- "1" DisplayPanel
+
+ParkingSpot "0..1" --> "0..1" Vehicle
+
+ParkingLot "1" o-- "1" EntryPanel
+ParkingLot "1" o-- "1" ExitPanel
+
+ParkingTicketGenerator --> ParkingTicket
+EntryPanel --> ParkingTicketGenerator
+EntryPanel --> AllocationStrategy
+ExitPanel --> FeeCalculator
+ExitPanel --> PaymentProcessor
+
+AllocationStrategy <|.. FirstFitAllocationStrategy
+FeeCalculator <|.. HourlyFeeCalculator
+PaymentProcessor <|.. CashPaymentProcessor
+
+@enduml
